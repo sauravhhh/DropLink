@@ -1,0 +1,108 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DropLink</title><meta name="theme-color" content="#0b5fa5"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
+<script src="peerjs.min.js"></script><script src="qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#eef4fa;color:#12212f}
+.wrap{max-width:430px;margin:0 auto;min-height:100dvh;background:#fff;box-shadow:0 0 24px #0002;display:flex;flex-direction:column}
+header{background:#0b5fa5;color:#fff;padding:18px;text-align:center}header h1{margin:0;font-size:28px}header p{margin:4px 0 0;opacity:.9;font-size:14px}
+main{padding:18px;flex:1}.card{background:#f4f8fc;border:1px solid #dce8f2;border-radius:18px;padding:18px;margin-bottom:16px;text-align:center}
+button{border:0;border-radius:999px;padding:14px 22px;font-size:16px;font-weight:700;cursor:pointer;background:#0b5fa5;color:#fff;width:100%}
+button.green{background:#16a34a}button.grey{background:#e5edf4;color:#12212f}button:disabled{opacity:.45}
+.row{display:flex;gap:10px}.row button{flex:1}
+input[type=text]{width:100%;padding:14px;font-size:22px;text-align:center;letter-spacing:4px;text-transform:uppercase;border:2px solid #cbddec;border-radius:14px;margin-bottom:12px}
+.code{font-size:40px;font-weight:800;letter-spacing:6px;margin:8px 0}
+#qr{display:flex;justify-content:center;margin:12px 0}#qr canvas{border-radius:12px}
+.status{font-weight:700;margin:10px 0}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#f59e0b;margin-right:6px}.dot.on{background:#16a34a}
+.drop{border:2px dashed #8fb8d8;border-radius:18px;padding:28px 16px;text-align:center;background:#f8fbfe}
+.drop.over{border-color:#16a34a;background:#ecfdf3}
+.item{display:flex;gap:12px;align-items:center;background:#f4f8fc;border-radius:14px;padding:12px;margin:10px 0;text-align:left}
+.item .ic{font-size:28px}.item .meta{flex:1;min-width:0}.item .name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item .sub{font-size:13px;color:#5b7183}
+bar,.bar{display:block;height:8px;background:#dce8f2;border-radius:99px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;width:0;background:#16a34a;transition:width .15s}
+a.dl{background:#16a34a;color:#fff;text-decoration:none;padding:10px 16px;border-radius:999px;font-weight:700}
+.hidden{display:none!important}.small{font-size:13px;color:#5b7183;line-height:1.5}
+.modal{position:fixed;inset:0;background:#0008;display:flex;align-items:end;justify-content:center;z-index:9}
+.sheet{background:#fff;width:min(430px,100%);border-radius:22px 22px 0 0;padding:22px;text-align:center}
+footer{padding:14px;text-align:center;font-size:13px;color:#5b7183}
+</style></head><body><div class="wrap">
+<header><h1>DropLink</h1><p>Send files phone to phone. Nothing saved on server.</p></header>
+<main>
+<section id="home">
+ <div class="card"><div style="font-size:52px">📡</div><h2>Receive files</h2><p class="small">Create a room, show QR or code to sender.</p><button id="createBtn">Create room</button></div>
+ <div class="card"><h2>Send files</h2><p class="small">Enter receiver code, or scan their QR.</p><input id="joinCode" type="text" maxlength="6" placeholder="ABC123" autocomplete="off"><button class="green" id="joinBtn">Join room</button></div>
+</section>
+<section id="room" class="hidden">
+ <div class="card"><div class="status"><span class="dot" id="dot"></span><span id="status">Waiting…</span></div>
+ <div id="shareBox"><div class="small">Room code</div><div class="code" id="codeTxt"></div><div id="qr"></div>
+ <div class="row"><button class="grey" id="copyBtn">Copy link</button><button class="grey" id="shareBtn">Share</button></div></div></div>
+ <div class="drop" id="drop"><div style="font-size:44px">📁</div><b>Tap to pick files / photos</b><div class="small">or drag and drop here</div>
+ <input type="file" id="fileInput" multiple class="hidden"></div>
+ <div id="list"></div>
+ <button class="grey" id="leaveBtn" style="margin-top:16px">Leave room</button>
+</section>
+</main><footer>Direct peer to peer · Keep both phones open while sending</footer></div>
+<div class="modal hidden" id="offerModal"><div class="sheet"><div style="font-size:48px">📥</div><h2>Incoming file</h2><p id="offerTxt"></p>
+<div class="row"><button class="grey" id="declineBtn">Decline</button><button class="green" id="acceptBtn">Accept</button></div></div></div>
+<script>
+const $=id=>document.getElementById(id);
+let peer=null,conn=null,roomCode='',queue=[],sending=false,incoming=null,pendingOffer=null;
+const fmt=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':b<1073741824?(b/1048576).toFixed(1)+' MB':(b/1073741824).toFixed(2)+' GB';
+const icon=t=>t.startsWith('image/')?'🖼️':t.startsWith('video/')?'🎬':t.startsWith('audio/')?'🎵':t.includes('pdf')?'📕':'📄';
+function setStatus(t,on){$('status').textContent=t;$('dot').className='dot'+(on?' on':'')}
+function showRoom(){$('home').classList.add('hidden');$('room').classList.remove('hidden');$('codeTxt').textContent=roomCode;
+ const url=location.origin+location.pathname+'?room='+roomCode;
+ try{const q=qrcode(0,'M');q.addData(url);q.make();const c=document.createElement('canvas');const n=q.getModuleCount(),s=Math.floor(220/n);c.width=c.height=n*s;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';for(let r=0;r<n;r++)for(let col=0;col<n;col++)if(q.isDark(r,col))x.fillRect(col*s,r*s,s,s);$('qr').innerHTML='';$('qr').appendChild(c)}catch(e){}
+ $('copyBtn').onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(url).then(()=>$('copyBtn').textContent='Copied ✓');
+ $('shareBtn').onclick=()=>navigator.share?navigator.share({title:'DropLink',text:'Send me files on DropLink, code '+roomCode,url}):$('copyBtn').click();}
+function wire(c){conn=c;setStatus('Connecting…');
+ c.on('open',()=>setStatus('Connected ✓ Pick files to send',true));
+ c.on('data',onData);
+ c.on('close',()=>setStatus('Disconnected'));
+ c.on('error',e=>setStatus('Error: '+e.type));}
+function createRoom(){roomCode=Array.from({length:6},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
+ showRoom();setStatus('Waiting for sender…');
+ peer=new Peer('droplink-'+roomCode.toLowerCase());
+ peer.on('connection',wire);
+ peer.on('error',e=>{if(e.type==='unavailable-id')createRoom();else setStatus('Error: '+e.type)});}
+function joinRoom(code){roomCode=code.toUpperCase().trim();if(roomCode.length<4)return alert('Enter room code');
+ showRoom();$('shareBox').classList.add('hidden');setStatus('Joining room '+roomCode+'…');
+ peer=new Peer();peer.on('open',()=>wire(peer.connect('droplink-'+roomCode.toLowerCase(),{reliable:true})));
+ peer.on('error',e=>setStatus(e.type==='peer-unavailable'?'Room not found. Check code.':'Error: '+e.type));}
+$('createBtn').onclick=createRoom;
+$('joinBtn').onclick=()=>joinRoom($('joinCode').value);
+const pre=new URLSearchParams(location.search).get('room');if(pre){$('joinCode').value=pre;joinRoom(pre)}
+$('leaveBtn').onclick=()=>location.href=location.pathname;
+/* sending */
+function addItem(name,size,type){const d=document.createElement('div');d.className='item';
+ d.innerHTML='<div class="ic">'+icon(type||'')+'</div><div class="meta"><div class="name"></div><div class="sub">'+fmt(size)+' · <span class="st">Waiting</span></div><span class="bar"><i></i></span></div>';
+ d.querySelector('.name').textContent=name;$('list').prepend(d);
+ return{set(p,t){d.querySelector('.bar i').style.width=p+'%';if(t)d.querySelector('.st').textContent=t},el:d}}
+function pick(files){if(!conn||!conn.open)return alert('Not connected yet. Wait for Connected ✓');
+ [...files].forEach(f=>queue.push({file:f,ui:addItem(f.name,f.size,f.type)}));sendNext()}
+$('drop').onclick=()=>$('fileInput').click();
+$('fileInput').onchange=e=>{pick(e.target.files);e.target.value=''};
+['dragover','dragleave','drop'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.toggle('over',ev==='dragover');if(ev==='drop')pick(e.dataTransfer.files)}));
+async function sendNext(){if(sending||!queue.length)return;sending=true;const{file,ui}=queue.shift();const id=Date.now()+'-'+Math.random().toString(36).slice(2,7);
+ ui.set(0,'Waiting for accept…');
+ const accepted=await new Promise(res=>{window._acceptWait={id,res};conn.send({t:'offer',id,name:file.name,size:file.size,type:file.type});
+   setTimeout(()=>{if(window._acceptWait&&window._acceptWait.id===id){window._acceptWait=null;res(false)}},120000)});
+ if(!accepted){ui.set(0,'Declined ✗');sending=false;return sendNext()}
+ const CH=65536;let off=0;
+ while(off<file.size){const buf=await file.slice(off,off+CH).arrayBuffer();
+   while(conn.dataChannel&&conn.dataChannel.bufferedAmount>8*1048576)await new Promise(r=>setTimeout(r,50));
+   conn.send({t:'chunk',id,data:buf});off+=buf.byteLength;ui.set(Math.round(off/file.size*100),'Sending '+Math.round(off/file.size*100)+'%')}
+ conn.send({t:'done',id});ui.set(100,'Sent ✓');sending=false;sendNext()}
+/* receiving */
+function onData(m){if(!m||!m.t)return;
+ if(m.t==='offer'){pendingOffer=m;$('offerTxt').textContent=m.name+' · '+fmt(m.size);$('offerModal').classList.remove('hidden')}
+ else if(m.t==='accept'||m.t==='decline'){if(window._acceptWait&&window._acceptWait.id===m.id){window._acceptWait.res(m.t==='accept');window._acceptWait=null}}
+ else if(m.t==='chunk'){if(incoming&&incoming.id===m.id){incoming.parts.push(m.data);incoming.got+=m.data.byteLength||m.data.length||0;
+   incoming.ui.set(Math.min(100,Math.round(incoming.got/incoming.size*100)),'Receiving '+Math.round(incoming.got/incoming.size*100)+'%')}}
+ else if(m.t==='done'){if(incoming&&incoming.id===m.id){const blob=new Blob(incoming.parts,{type:incoming.type});
+   const a=document.createElement('a');a.className='dl';a.textContent='Download';a.href=URL.createObjectURL(blob);a.download=incoming.name;
+   incoming.ui.el.appendChild(a);incoming.ui.set(100,'Received ✓');incoming=null}}}
+$('acceptBtn').onclick=()=>{const m=pendingOffer;$('offerModal').classList.add('hidden');if(!m)return;
+ incoming={id:m.id,name:m.name,size:m.size,type:m.type,parts:[],got:0,ui:addItem(m.name,m.size,m.type)};
+ incoming.ui.set(0,'Receiving…');conn.send({t:'accept',id:m.id});pendingOffer=null};
+$('declineBtn').onclick=()=>{const m=pendingOffer;$('offerModal').classList.add('hidden');if(m)conn.send({t:'decline',id:m.id});pendingOffer=null};
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
