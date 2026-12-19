@@ -1,13 +1,13 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>DropLink</title><meta name="theme-color" content="#0b5fa5"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
+<title>DropLink</title><meta name="description" content="DropLink - send files phone to phone, direct and private."><meta name="theme-color" content="#085cbe"><link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="peerjs.min.js"></script><script src="qrcode.min.js"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#eef4fa;color:#12212f}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#dfe9f3;color:#0f1e2e}
 .wrap{max-width:430px;margin:0 auto;min-height:100dvh;background:#fff;box-shadow:0 0 24px #0002;display:flex;flex-direction:column}
-header{background:#0b5fa5;color:#fff;padding:18px;text-align:center}header h1{margin:0;font-size:28px}header p{margin:4px 0 0;opacity:.9;font-size:14px}
-main{padding:18px;flex:1}.card{background:#f4f8fc;border:1px solid #dce8f2;border-radius:18px;padding:18px;margin-bottom:16px;text-align:center}
-button{border:0;border-radius:999px;padding:14px 22px;font-size:16px;font-weight:700;cursor:pointer;background:#0b5fa5;color:#fff;width:100%}
-button.green{background:#16a34a}button.grey{background:#e5edf4;color:#12212f}button:disabled{opacity:.45}
+header{background:linear-gradient(135deg,#074a9e,#0a6ee0 55%,#16a3ff);color:#fff;padding:26px 18px 24px;text-align:center}header img{width:64px;height:64px;border-radius:16px;box-shadow:0 8px 24px #0004}header h1{margin:10px 0 0;font-size:30px;letter-spacing:-.5px}header p{margin:5px 0 0;opacity:.92;font-size:14px}
+main{padding:18px;flex:1}.card{background:#f7fafd;border:1px solid #e1ebf4;border-radius:20px;padding:20px;margin-bottom:16px;text-align:center;box-shadow:0 2px 10px #0b3a6610}.card h2{margin:8px 0 4px;font-size:20px}.badge{width:52px;height:52px;margin:0 auto;border-radius:16px;background:#e3f0fd;color:#0a6ee0;display:flex;align-items:center;justify-content:center}.badge svg{width:28px;height:28px}
+button{border:0;border-radius:14px;padding:15px 22px;font-size:16px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,#0a6ee0,#16a3ff);color:#fff;width:100%;box-shadow:0 6px 16px #0a6ee033}button:active{transform:scale(.99)}
+button.green{background:linear-gradient(135deg,#12994a,#1db954);box-shadow:0 6px 16px #12994a33}button.grey{background:#e8eff6;color:#16324a;box-shadow:none}button:disabled{opacity:.45}
 .row{display:flex;gap:10px}.row button{flex:1}
 input[type=text]{width:100%;padding:14px;font-size:22px;text-align:center;letter-spacing:4px;text-transform:uppercase;border:2px solid #cbddec;border-radius:14px;margin-bottom:12px}
 .code{font-size:40px;font-weight:800;letter-spacing:6px;margin:8px 0}
@@ -16,37 +16,38 @@ input[type=text]{width:100%;padding:14px;font-size:22px;text-align:center;letter
 .drop{border:2px dashed #8fb8d8;border-radius:18px;padding:28px 16px;text-align:center;background:#f8fbfe}
 .drop.over{border-color:#16a34a;background:#ecfdf3}
 .item{display:flex;gap:12px;align-items:center;background:#f4f8fc;border-radius:14px;padding:12px;margin:10px 0;text-align:left}
-.item .ic{font-size:28px}.item .meta{flex:1;min-width:0}.item .name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item .sub{font-size:13px;color:#5b7183}
+.item .ic{width:44px;height:44px;border-radius:12px;background:#e3f0fd;color:#0a6ee0;display:flex;align-items:center;justify-content:center;flex:none}.item .ic svg{width:24px;height:24px}.item .meta{flex:1;min-width:0}.item .name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item .sub{font-size:13px;color:#5b7183}
 bar,.bar{display:block;height:8px;background:#dce8f2;border-radius:99px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;width:0;background:#16a34a;transition:width .15s}
-a.dl{background:#16a34a;color:#fff;text-decoration:none;padding:10px 16px;border-radius:999px;font-weight:700}
+a.dl{background:#12994a;color:#fff;text-decoration:none;padding:10px 16px;border-radius:999px;font-weight:700}
 .hidden{display:none!important}.small{font-size:13px;color:#5b7183;line-height:1.5}
 .modal{position:fixed;inset:0;background:#0008;display:flex;align-items:end;justify-content:center;z-index:9}
 .sheet{background:#fff;width:min(430px,100%);border-radius:22px 22px 0 0;padding:22px;text-align:center}
 footer{padding:14px;text-align:center;font-size:13px;color:#5b7183}
 </style></head><body><div class="wrap">
-<header><h1>DropLink</h1><p>Send files phone to phone. Nothing saved on server.</p></header>
+<header><img src="icon-192.png" alt="DropLink"><h1>DropLink</h1><p>Send files phone to phone. Nothing saved on server.</p></header>
 <main>
 <section id="home">
- <div class="card"><div style="font-size:52px">📡</div><h2>Receive files</h2><p class="small">Create a room, show QR or code to sender.</p><button id="createBtn">Create room</button></div>
- <div class="card"><h2>Send files</h2><p class="small">Enter receiver code, or scan their QR.</p><input id="joinCode" type="text" maxlength="6" placeholder="ABC123" autocomplete="off"><button class="green" id="joinBtn">Join room</button></div>
+ <div class="card"><div class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg></div><h2>Receive files</h2><p class="small">Create a room, show QR or code to sender.</p><button id="createBtn">Create room</button></div>
+ <div class="card"><div class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 21h16"/></svg></div><h2>Send files</h2><p class="small">Enter receiver code, or scan their QR.</p><input id="joinCode" type="text" maxlength="6" placeholder="ABC123" autocomplete="off"><button class="green" id="joinBtn">Join room</button></div>
 </section>
 <section id="room" class="hidden">
  <div class="card"><div class="status"><span class="dot" id="dot"></span><span id="status">Waiting…</span></div>
  <div id="shareBox"><div class="small">Room code</div><div class="code" id="codeTxt"></div><div id="qr"></div>
  <div class="row"><button class="grey" id="copyBtn">Copy link</button><button class="grey" id="shareBtn">Share</button></div></div></div>
- <div class="drop" id="drop"><div style="font-size:44px">📁</div><b>Tap to pick files / photos</b><div class="small">or drag and drop here</div>
+ <div class="drop" id="drop"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#0a6ee0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><b>Tap to pick files / photos</b><div class="small">or drag and drop here</div>
  <input type="file" id="fileInput" multiple class="hidden"></div>
  <div id="list"></div>
  <button class="grey" id="leaveBtn" style="margin-top:16px">Leave room</button>
 </section>
 </main><footer>Direct peer to peer · Keep both phones open while sending</footer></div>
-<div class="modal hidden" id="offerModal"><div class="sheet"><div style="font-size:48px">📥</div><h2>Incoming file</h2><p id="offerTxt"></p>
+<div class="modal hidden" id="offerModal"><div class="sheet"><div class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg></div><h2>Incoming file</h2><p id="offerTxt"></p>
 <div class="row"><button class="grey" id="declineBtn">Decline</button><button class="green" id="acceptBtn">Accept</button></div></div></div>
 <script>
 const $=id=>document.getElementById(id);
 let peer=null,conn=null,roomCode='',queue=[],sending=false,incoming=null,pendingOffer=null;
 const fmt=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':b<1073741824?(b/1048576).toFixed(1)+' MB':(b/1073741824).toFixed(2)+' GB';
-const icon=t=>t.startsWith('image/')?'🖼️':t.startsWith('video/')?'🎬':t.startsWith('audio/')?'🎵':t.includes('pdf')?'📕':'📄';
+const svg=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
+const icon=t=>t.startsWith('image/')?svg('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m5 19 5-5 3 3 3-3 3 3"/>'):t.startsWith('video/')?svg('<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>'):t.startsWith('audio/')?svg('<path d="M9 18V6l10-2v11"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="15" r="3"/>'):svg('<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/>');
 function setStatus(t,on){$('status').textContent=t;$('dot').className='dot'+(on?' on':'')}
 function showRoom(){$('home').classList.add('hidden');$('room').classList.remove('hidden');$('codeTxt').textContent=roomCode;
  const url=location.origin+location.pathname+'?room='+roomCode;
